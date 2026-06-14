@@ -1,7 +1,9 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'auth_services.dart';
 import 'dashboard.dart';
 import 'register.dart';
+import 'forget_password.dart';
 
 class Login extends StatefulWidget {
   const Login({super.key});
@@ -11,80 +13,85 @@ class Login extends StatefulWidget {
 }
 
 class _LoginState extends State<Login> {
-  final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
-  final AuthServices _authServices = AuthServices();
+  String email = "";
 
-  @override
-  void dispose() {
-    _emailController.dispose();
-    _passwordController.dispose();
-    super.dispose();
-  }
+  String password = "";
+
+  bool incorrect = false;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          "Login",
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        centerTitle: true,
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text("Email"),
-            TextFormField(
-              controller: _emailController,
-              keyboardType: TextInputType.emailAddress,
-            ),
-            const SizedBox(height: 15),
-            const Text("Password"),
-            TextFormField(controller: _passwordController, obscureText: true),
-            const SizedBox(height: 30),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () async {
-                  // Capture navigator instance BEFORE the async gap to fix the blue underline
-                  final navigator = Navigator.of(context);
+      appBar: AppBar(title: Text("login page")),
+      body: Column(
+        children: [
+          Image.asset('assets/ktlogo.jfif'),
+          Text("Welcome to KT KASUWA LINK,Login to continue"),
+          SizedBox(height: 20),
+          Text("Email"),
+          TextFormField(
+            onChanged: (value) {
+              email = value;
+            },
+          ),
+          SizedBox(height: 10),
+          Text("Password"),
+          TextFormField(
+            obscureText: true,
+            onChanged: (value) {
+              password = value;
+            },
+          ),
 
-                  try {
-                    await _authServices.signInWithEmailAndPassword(
-                      email: _emailController.text.trim(),
-                      password: _passwordController.text.trim(),
-                    );
-
-                    navigator.pushReplacement(
-                      MaterialPageRoute(
-                        builder: (context) => const KTKASUWALINK(),
-                      ),
-                    );
-                  } catch (e) {
-                    debugPrint("Login Error: $e");
-                  }
-                },
-                child: const Text("Submit"),
-              ),
+          SizedBox(height: 20),
+          Visibility(
+            visible: incorrect,
+            child: Text(
+              "Incorrect Login Details",
+              style: TextStyle(color: Color.fromARGB(234, 202, 21, 21)),
             ),
-            const SizedBox(height: 15),
-            Center(
-              child: TextButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => const Register()),
-                  );
-                },
-                child: const Text("Don't have an account? Sign Up"),
-              ),
-            ),
-          ],
-        ),
+          ),
+          SizedBox(height: 20),
+          ElevatedButton(
+            onPressed: () {
+              debugPrint(email);
+              debugPrint(password);
+              try {
+                authservices.value.signIn(
+                  emailAdress: email,
+                  userpassword: password,
+                );
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => KTKASUWALINK()),
+                );
+              } on FirebaseAuthException catch (e) {
+                debugPrint(e.message);
+              }
+            },
+            child: Text("Submit"),
+          ),
+          SizedBox(height: 20),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (cotext) => ForgetPassword()),
+              );
+            },
+            child: Text("Forget Password"),
+          ),
+          SizedBox(height: 20),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (cotext) => Register()),
+              );
+            },
+            child: Text("Sign Up"),
+          ),
+        ],
       ),
     );
   }

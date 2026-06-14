@@ -4,9 +4,9 @@ import 'homeappliances_page.dart';
 import 'phones_page.dart';
 import 'healthandbeauty_page.dart';
 import 'lotsmoreproducts_page.dart';
+import 'profilepage.dart';
 import 'auth_services.dart';
 import 'login.dart';
-import 'profilepage.dart';
 
 class KTKASUWALINK extends StatelessWidget {
   const KTKASUWALINK({super.key});
@@ -16,16 +16,27 @@ class KTKASUWALINK extends StatelessWidget {
     return Scaffold(
       // --- 1. CLEAN APPBAR WITH LOGOUT ENGINE ---
       appBar: AppBar(
-        backgroundColor: const Color.fromARGB(207, 176, 39, 123),
-        title: const Text(
-          "KT KASUWA LINK",
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: Color.fromARGB(255, 10, 9, 15),
-          ),
-        ),
+        backgroundColor: Color.fromARGB(207, 176, 39, 123),
         centerTitle: true,
-        leading: const SizedBox.shrink(), // Keeps left side clean
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CircleAvatar(
+              radius: 28,
+              backgroundColor: Color.fromRGBO(176, 39, 123, 0.2),
+              backgroundImage: AssetImage('assets/ktlogo.jfif'),
+            ),
+            Text(
+              "KASUWA LINK",
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: Color.fromARGB(255, 10, 9, 15),
+              ),
+            ),
+          ],
+        ),
+
         actions: [
           IconButton(
             icon: const Icon(Icons.logout, color: Colors.white),
@@ -50,7 +61,7 @@ class KTKASUWALINK extends StatelessWidget {
                         onPressed: () async {
                           Navigator.pop(dialogContext);
                           try {
-                            final AuthServices authServices = AuthServices();
+                            final Authservices authServices = Authservices();
                             await authServices.signOut();
                             if (context.mounted) {
                               Navigator.of(context).pushAndRemoveUntil(
@@ -110,7 +121,7 @@ class KTKASUWALINK extends StatelessWidget {
                   CircleAvatar(
                     radius: 28,
                     backgroundColor: const Color.fromRGBO(176, 39, 123, 0.2),
-                    backgroundImage: const AssetImage('assets/ktlogo.jfif'),
+                    child: const Icon(Icons.person, size: 35),
                   ),
                   const SizedBox(width: 15),
                   Column(

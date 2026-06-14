@@ -11,7 +11,7 @@ class Register extends StatefulWidget {
 class _RegisterState extends State<Register> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
-  final AuthServices _authServices = AuthServices();
+  final Authservices _authServices = Authservices();
 
   @override
   void dispose() {
@@ -52,8 +52,8 @@ class _RegisterState extends State<Register> {
 
                   try {
                     await _authServices.createAccount(
-                      email: _emailController.text.trim(),
-                      password: _passwordController.text.trim(),
+                      _emailController.text.trim(),
+                      _passwordController.text.trim(),
                     );
 
                     navigator.pop();
