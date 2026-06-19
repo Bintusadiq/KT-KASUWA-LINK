@@ -13,6 +13,7 @@ class Login extends StatefulWidget {
 }
 
 class _LoginState extends State<Login> {
+  String _errorMessage = "";
   String email = "";
 
   String password = "";
@@ -42,31 +43,47 @@ class _LoginState extends State<Login> {
               password = value;
             },
           ),
+          if (_errorMessage.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: Text(
+                _errorMessage,
+                style: const TextStyle(color: Colors.red),
+              ),
+            ),
 
           SizedBox(height: 20),
-          Visibility(
-            visible: incorrect,
-            child: Text(
-              "Incorrect Login Details",
-              style: TextStyle(color: Color.fromARGB(234, 202, 21, 21)),
-            ),
-          ),
+
           SizedBox(height: 20),
           ElevatedButton(
-            onPressed: () {
+            onPressed: () async {
+              setState(() {
+                _errorMessage = "";
+                incorrect = false;
+              });
               debugPrint(email);
               debugPrint(password);
               try {
-                authservices.value.signIn(
+                await authservices.value.signIn(
                   emailAdress: email,
                   userpassword: password,
                 );
+                if (!context.mounted) return;
                 Navigator.push(
                   context,
                   MaterialPageRoute(builder: (context) => KTKASUWALINK()),
                 );
               } on FirebaseAuthException catch (e) {
-                debugPrint(e.message);
+                setState(() {
+                  _errorMessage = "Incorrect Login Details";
+                });
+
+                debugPrint("Firebase Error:${e.message}");
+              } catch (e) {
+                setState(() {
+                  _errorMessage = "An unexpected error occured";
+                });
+                debugPrint("General error:$e");
               }
             },
             child: Text("Submit"),

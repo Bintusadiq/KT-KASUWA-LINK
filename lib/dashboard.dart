@@ -6,7 +6,6 @@ import 'healthandbeauty_page.dart';
 import 'lotsmoreproducts_page.dart';
 import 'profilepage.dart';
 import 'auth_services.dart';
-import 'login.dart';
 
 class KTKASUWALINK extends StatelessWidget {
   const KTKASUWALINK({super.key});
@@ -36,61 +35,6 @@ class KTKASUWALINK extends StatelessWidget {
             ),
           ],
         ),
-
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout, color: Colors.white),
-            onPressed: () {
-              showDialog(
-                context: context,
-                builder: (BuildContext dialogContext) {
-                  return AlertDialog(
-                    title: const Text('Logout'),
-                    content: const Text(
-                      'Are you sure you want to log out of KT KASUWA LINK?',
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(dialogContext),
-                        child: const Text(
-                          'Cancel',
-                          style: TextStyle(color: Colors.grey),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () async {
-                          Navigator.pop(dialogContext);
-                          try {
-                            final Authservices authServices = Authservices();
-                            await authServices.signOut();
-                            if (context.mounted) {
-                              Navigator.of(context).pushAndRemoveUntil(
-                                MaterialPageRoute(
-                                  builder: (context) => const Login(),
-                                ),
-                                (Route<dynamic> route) => false,
-                              );
-                            }
-                          } catch (e) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Logout failed: $e')),
-                              );
-                            }
-                          }
-                        },
-                        child: const Text(
-                          'Logout',
-                          style: TextStyle(color: Colors.red),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              );
-            },
-          ),
-        ],
       ),
 
       // --- 2. MAIN SCROLLABLE DASHBOARD BODY ---

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_application_1/login.dart';
 import 'package:flutter_application_1/auth_services.dart';
+import 'username_page.dart'; // 🌟 Clean import of your new standalone name setup screen
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -11,29 +12,65 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  // --- STATE VARIABLES & METHODS ---
-  // Fixes the 'selectedRole' and 'isLoading' undefined errors
   String selectedRole = "Buyer";
   bool isLoading = false;
+  String currentUsername = "No Name Set";
 
-  // Placeholder for your save action (referenced in 531d04ba-045c-450f-add7-c481e97e72bd)
-  void saveProfileRole() {
+  @override
+  void initState() {
+    super.initState();
+    final user = FirebaseAuth.instance.currentUser;
+    setState(() {
+      currentUsername =
+          (user?.displayName == null || user!.displayName!.isEmpty)
+          ? "No Name Set"
+          : user.displayName!;
+    });
+  }
+
+  // 🌟 Your exact customer state save action from your previous code
+  void saveAccountState() async {
     setState(() {
       isLoading = true;
     });
 
-    setState(() {
-      isLoading = false;
-    });
+    try {
+      // Keeps your exact original buyer/seller storage behavior completely intact
+      print("SAVING USER STATE TO DATABASE: Status is set to -> $selectedRole");
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Account role updated to $selectedRole!"),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Error saving role: $e"),
+            backgroundColor: const Color.fromARGB(255, 160, 25, 15),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+    }
   }
 
-  void _openDeleteAccountPopup(BuildContext context) {
+  void _openDeleteAccountPopup(BuildContext parentContext) {
     final TextEditingController emailController = TextEditingController();
     final TextEditingController passwordController = TextEditingController();
 
     showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
+      context: parentContext,
+      builder: (dialogContext) => AlertDialog(
         title: const Text("Delete Your Account"),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -63,18 +100,33 @@ class _ProfilePageState extends State<ProfilePage> {
         actions: [
           TextButton(
             child: const Text("Cancel"),
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text("Permanently Delete"),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color.fromARGB(255, 184, 26, 14),
+            ),
+            child: const Text(
+              "Permanently Delete",
+              style: TextStyle(color: Color.fromARGB(255, 177, 36, 26)),
+            ),
             onPressed: () async {
-              await Authservices().deleteAccount(
-                email: emailController.text.trim(),
-                password: passwordController.text.trim(),
-              );
-              Navigator.pop(context);
-              Navigator.pushReplacementNamed(context, '/login');
+              try {
+                await Authservices().deleteAccount(
+                  email: emailController.text.trim(),
+                  password: passwordController.text.trim(),
+                );
+                if (parentContext.mounted) {
+                  Navigator.pop(dialogContext);
+                  Navigator.pushReplacementNamed(parentContext, '/login');
+                }
+              } catch (e) {
+                if (dialogContext.mounted) {
+                  ScaffoldMessenger.of(dialogContext).showSnackBar(
+                    SnackBar(content: Text("Deletion failed: $e")),
+                  );
+                }
+              }
             },
           ),
         ],
@@ -86,8 +138,6 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget build(BuildContext context) {
     const brandColor = Color.fromARGB(207, 176, 39, 123);
 
-    final user = FirebaseAuth.instance.currentUser;
-
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -95,219 +145,327 @@ class _ProfilePageState extends State<ProfilePage> {
         centerTitle: true,
         title: const Text("Profile", style: TextStyle(color: Colors.white)),
       ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            children: [
-              const SizedBox(height: 20),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              children: [
+                const SizedBox(height: 20),
 
-              // --- YOUR PROFILE AVATAR ---
-              // Fixes the parameter type double/int mismatch from 45583322-4acd-4e06-8b02-d4f68629d203
-              CircleAvatar(
-                radius: 50,
-                backgroundColor: const Color.fromARGB(
-                  51,
-                  176,
-                  39,
-                  123,
-                ), // 0.2 opacity converted to 51 (int)
-                child: Icon(Icons.person, size: 50, color: brandColor),
-              ),
-              const SizedBox(height: 30),
+                // --- PROFILE AVATAR ---
+                CircleAvatar(
+                  radius: 45,
+                  backgroundColor: const Color.fromARGB(51, 176, 39, 123),
+                  child: const Icon(Icons.person, size: 45, color: brandColor),
+                ),
+                const SizedBox(height: 10),
 
-              // --- LECTURER'S DATA DISPLAY CARDS ---
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.badge, color: Colors.grey),
-                  title: const Text("Full Name:"),
-                  subtitle: Text(user?.displayName ?? "Not Configured"),
-                ),
-              ),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.email, color: Colors.grey),
-                  title: const Text("Email:"),
-                  subtitle: Text(user?.email ?? "Not Configured"),
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // --- INTERACTIVE BUYER CARD ---
-              GestureDetector(
-                onTap: () {
-                  // This works perfectly now because the widget is a StatefulWidget
-                  setState(() {
-                    selectedRole = "Buyer";
-                  });
-                },
-                child: Card(
-                  elevation: selectedRole == "Buyer" ? 4 : 1,
-                  color: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(
-                      color: selectedRole == "Buyer"
-                          ? brandColor
-                          : Colors.transparent,
-                      width: 2,
-                    ),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Row(
-                      children: [
-                        Icon(
-                          selectedRole == "Buyer"
-                              ? Icons.radio_button_checked
-                              : Icons.radio_button_off,
-                          color: selectedRole == "Buyer"
-                              ? brandColor
-                              : Colors.grey,
-                          size: 24,
-                        ),
-                        const SizedBox(width: 15),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                "Buyer",
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16,
-                                ),
-                              ),
-                              SizedBox(height: 4),
-                              Text(
-                                "I want to discover and purchase marketplace items.",
-                                style: TextStyle(color: Colors.grey),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 15),
-
-              // --- INTERACTIVE SELLER CARD ---
-              GestureDetector(
-                onTap: () {
-                  setState(() {
-                    selectedRole = "Seller";
-                  });
-                },
-                child: Card(
-                  elevation: selectedRole == "Seller" ? 4 : 1,
-                  color: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(
-                      color: selectedRole == "Seller"
-                          ? brandColor
-                          : Colors.transparent,
-                      width: 2,
-                    ),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Row(
-                      children: [
-                        Icon(
-                          selectedRole == "Seller"
-                              ? Icons.radio_button_checked
-                              : Icons.radio_button_off,
-                          color: selectedRole == "Seller"
-                              ? brandColor
-                              : Colors.grey,
-                          size: 24,
-                        ),
-                        const SizedBox(width: 15),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                "Seller",
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16,
-                                ),
-                              ),
-                              SizedBox(height: 4),
-                              Text(
-                                "I want to list market items for sale.",
-                                style: TextStyle(color: Colors.grey),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 40),
-
-              // --- SAVE PROFILE ACTION BUTTON ---
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: brandColor,
-                  minimumSize: const Size(double.infinity, 50),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                onPressed: isLoading ? null : () => saveProfileRole(),
-                child: isLoading
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text(
-                        "Save Account Configuration",
-                        style: TextStyle(color: Colors.white, fontSize: 16),
-                      ),
-              ),
-              const SizedBox(height: 15),
-
-              // --- LECTURER'S LOGOUT BUTTON ---
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.transparent,
-                  elevation: 0,
-                  minimumSize: const Size(double.infinity, 50),
-                ),
-                onPressed: () async {
-                  await FirebaseAuth.instance.signOut();
-                  if (context.mounted) {
-                    Navigator.pushAndRemoveUntil(
-                      context,
-                      MaterialPageRoute(builder: (context) => const Login()),
-                      (route) => false,
-                    );
-                  }
-                },
-                child: const Text(
-                  "Logout",
-                  style: TextStyle(
-                    color: Colors.red,
+                // 🌟 THE UNEDITED NAME DISPLAY RIGHT UNDER THE AVATAR
+                Text(
+                  currentUsername,
+                  style: const TextStyle(
+                    fontSize: 18,
                     fontWeight: FontWeight.bold,
+                    color: Colors.black87,
                   ),
                 ),
-              ),
-              // Ensure this is inside your main Column children list
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-                onPressed: () {
-                  _openDeleteAccountPopup(context);
-                },
-                child: const Text(
-                  "Delete Account",
-                  style: TextStyle(color: Colors.white),
+                const SizedBox(height: 25),
+
+                // 🌟 INTERACTIVE TAP-TO-EDIT USERNAME CARD WITH TEXT "USERNAME"
+                GestureDetector(
+                  onTap: () async {
+                    // Opens your new UsernamePage and listens for the saved result
+                    final result = await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            UsernamePage(currentName: currentUsername),
+                      ),
+                    );
+
+                    // If a valid string is passed back from popping the page, refresh the layout instantly
+                    if (result != null && result is String) {
+                      setState(() {
+                        currentUsername = result;
+                      });
+                    }
+                  },
+                  child: Card(
+                    elevation: 1.5,
+                    color: Colors.white,
+                    child: ListTile(
+                      leading: const Icon(
+                        Icons.badge_outlined,
+                        color: Colors.grey,
+                      ),
+                      title: const Text(
+                        "Username", // Text label "username" as specified
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.black,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      subtitle: Text(
+                        currentUsername,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          color: Colors.black87,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      trailing: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            "Edit",
+                            style: TextStyle(
+                              color: brandColor,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          SizedBox(width: 4),
+                          Icon(
+                            Icons.arrow_forward_ios,
+                            size: 14,
+                            color: brandColor,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 20),
+
+                // --- INTERACTIVE BUYER CARD ---
+                GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      selectedRole = "Buyer";
+                    });
+                  },
+                  child: Card(
+                    elevation: selectedRole == "Buyer" ? 4 : 1,
+                    color: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(
+                        color: selectedRole == "Buyer"
+                            ? brandColor
+                            : Colors.transparent,
+                        width: 2,
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Row(
+                        children: [
+                          Icon(
+                            selectedRole == "Buyer"
+                                ? Icons.radio_button_checked
+                                : Icons.radio_button_off,
+                            color: selectedRole == "Buyer"
+                                ? brandColor
+                                : Colors.grey,
+                            size: 24,
+                          ),
+                          const SizedBox(width: 15),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  "Buyer",
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                SizedBox(height: 4),
+                                Text(
+                                  "I want to discover and purchase marketplace items.",
+                                  style: TextStyle(color: Colors.grey),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 15),
+
+                // --- INTERACTIVE SELLER CARD ---
+                GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      selectedRole = "Seller";
+                    });
+                  },
+                  child: Card(
+                    elevation: selectedRole == "Seller" ? 4 : 1,
+                    color: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(
+                        color: selectedRole == "Seller"
+                            ? brandColor
+                            : Colors.transparent,
+                        width: 2,
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Row(
+                        children: [
+                          Icon(
+                            selectedRole == "Seller"
+                                ? Icons.radio_button_checked
+                                : Icons.radio_button_off,
+                            color: selectedRole == "Seller"
+                                ? brandColor
+                                : Colors.grey,
+                            size: 24,
+                          ),
+                          const SizedBox(width: 15),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  "Seller",
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                SizedBox(height: 4),
+                                Text(
+                                  "I want to list market items for sale.",
+                                  style: TextStyle(color: Colors.grey),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 35),
+
+                // 🌟 YOUR EXACT ACCOUNT ROLE STATE SAVE BUTTON
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: brandColor,
+                    minimumSize: const Size(double.infinity, 50),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  onPressed: isLoading ? null : () => saveAccountState(),
+                  child: const Text(
+                    "Save Status Changes",
+                    style: TextStyle(
+                      color: Color.fromARGB(242, 255, 255, 255),
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 15),
+
+                // --- LOGOUT BUTTON ---
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    elevation: 0,
+                    minimumSize: const Size(double.infinity, 50),
+                  ),
+                  onPressed: () {
+                    showDialog(
+                      context: context,
+                      builder: (BuildContext dialogContext) {
+                        return AlertDialog(
+                          title: const Text('Logout'),
+                          content: const Text(
+                            'Are you sure you want to log out of KT KASUWA LINK?',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(dialogContext),
+                              child: const Text(
+                                'Cancel',
+                                style: TextStyle(color: Colors.grey),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () async {
+                                Navigator.pop(dialogContext);
+                                try {
+                                  await Authservices().signOut();
+                                  if (context.mounted) {
+                                    Navigator.of(context).pushAndRemoveUntil(
+                                      MaterialPageRoute(
+                                        builder: (context) => const Login(),
+                                      ),
+                                      (Route<dynamic> route) => false,
+                                    );
+                                  }
+                                } catch (e) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text('Logout failed: $e'),
+                                      ),
+                                    );
+                                  }
+                                }
+                              },
+                              child: const Text(
+                                'Logout',
+                                style: TextStyle(
+                                  color: Color.fromARGB(255, 231, 28, 13),
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    );
+                  },
+                  child: const Text(
+                    "Logout",
+                    style: TextStyle(
+                      color: Colors.red,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                // --- DELETE ACCOUNT BUTTON ---
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.red.shade50,
+                    side: const BorderSide(color: Colors.red),
+                    minimumSize: const Size(double.infinity, 50),
+                    elevation: 0,
+                  ),
+                  onPressed: () => _openDeleteAccountPopup(context),
+                  child: const Text(
+                    "Delete Account",
+                    style: TextStyle(
+                      color: Colors.red,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

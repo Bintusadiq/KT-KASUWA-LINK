@@ -9,6 +9,7 @@ class Register extends StatefulWidget {
 }
 
 class _RegisterState extends State<Register> {
+  String _errorMessage = "";
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final Authservices _authServices = Authservices();
@@ -43,11 +44,20 @@ class _RegisterState extends State<Register> {
             const SizedBox(height: 15),
             const Text("Password"),
             TextFormField(controller: _passwordController, obscureText: true),
+            if (_errorMessage.isNotEmpty)
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: 8.0),
+                child: Text(
+                  _errorMessage,
+                  style: TextStyle(color: Colors.red, fontSize: 16),
+                ),
+              ),
             const SizedBox(height: 30),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: () async {
+                  setState(() => _errorMessage = "");
                   final navigator = Navigator.of(context);
 
                   try {
@@ -58,6 +68,9 @@ class _RegisterState extends State<Register> {
 
                     navigator.pop();
                   } catch (e) {
+                    setState(() {
+                      _errorMessage = "Invalid credentials";
+                    });
                     debugPrint("Registration Error: $e");
                   }
                 },
